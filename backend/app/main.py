@@ -11,7 +11,7 @@ from starlette.middleware.gzip import DEFAULT_EXCLUDED_CONTENT_TYPES, GZipMiddle
 
 from app.config import settings
 from app.db import engine
-from app.routers import assets, auth, finance, floor, members, notifications, search, trainers
+from app.routers import assets, auth, cron, finance, floor, members, notifications, search, trainers
 from app.services.common import AppError
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -66,7 +66,7 @@ async def integrity_error(_: Request, exc: IntegrityError):
 
 
 API = "/api/v1"
-for r in (auth.router, members.router, finance.router, trainers.router, assets.router, floor.router, notifications.router, search.router):
+for r in (auth.router, cron.router, members.router, finance.router, trainers.router, assets.router, floor.router, notifications.router, search.router):
     app.include_router(r, prefix=API)
 app.include_router(floor.iclock)  # terminals expect /iclock/… at the host root
 

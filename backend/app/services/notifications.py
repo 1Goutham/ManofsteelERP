@@ -8,7 +8,7 @@ on their own so the bell only shows what still needs doing.
 
 from datetime import date, timedelta
 
-from sqlalchemy import select, update
+from sqlalchemy import insert, select, update
 from sqlalchemy.orm import Session, joinedload
 
 from app.models import Equipment, Invoice, Member, Notification, Plan
@@ -96,11 +96,14 @@ def sync(db: Session, today: date | None = None) -> dict:
     live = current(db, today)
     keys = [n["key"] for n in live]
     have = set(db.scalars(select(Notification.key).where(Notification.key.in_(keys)))) if keys else set()
-    added = 0
-    for n in live:
-        if n["key"] not in have:
-            db.add(Notification(**n, created_at=now))
-            added += 1
+    rows = [{**n, "created_at": now} for n in live if n["key"] not in have]
+    if rows:
+        stmt = insert(Notification)
+        if db.get_bind().dialect.name == "mysql":
+            # two page loads can sync at the same moment: skip keys the other one just added
+            stmt = stmt.prefix_with("IGNORE")
+        db.execute(stmt, rows)
+    added = len(rows)
     # handled since: still unread, no longer true
     stale = update(Notification).where(Notification.read_at.is_(None), Notification.kind.in_(KINDS)).values(read_at=now)
     if keys:

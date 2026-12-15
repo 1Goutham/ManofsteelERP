@@ -358,7 +358,9 @@ Then restart both terminals (API and `npm run dev`).
 
 ## 12. Going live (production)
 
-**Easiest: one command with Docker.** Follow [`deploy/README.md`](deploy/README.md). It runs MySQL, the API, the website and HTTPS together on one server.
+**Free: Vercel + TiDB Cloud.** Follow [`deploy/VERCEL.md`](deploy/VERCEL.md): no server to manage.
+
+**Your own server: one command with Docker.** Follow [`deploy/README.md`](deploy/README.md). It runs MySQL, the API, the website and HTTPS together on one server.
 
 Or set it up by hand:
 

@@ -16,11 +16,20 @@ class Base(DeclarativeBase):
 Money = Annotated[Decimal, mapped_column(Numeric(12, 2))]
 
 
-def make_engine(url: str):
-    kwargs: dict = {"echo": settings.sql_echo, "future": True}
+def connect_args(url: str) -> dict:
+    """Driver options shared by the app and Alembic."""
     if url.startswith("sqlite"):
-        kwargs["connect_args"] = {"check_same_thread": False}
-    else:
+        return {"check_same_thread": False}
+    if settings.db_ssl:
+        import ssl
+
+        return {"ssl": ssl.create_default_context()}  # verifies the server against the system CA store
+    return {}
+
+
+def make_engine(url: str):
+    kwargs: dict = {"echo": settings.sql_echo, "future": True, "connect_args": connect_args(url)}
+    if not url.startswith("sqlite"):
         # small pool: one gym's traffic needs a handful of connections
         kwargs.update(pool_pre_ping=True, pool_recycle=3600, pool_size=settings.db_pool_size, max_overflow=settings.db_pool_size)
     eng = create_engine(url, **kwargs)

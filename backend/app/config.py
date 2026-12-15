@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     sql_echo: bool = False
     api_docs: bool | None = None  # /docs + /openapi.json; default on except in production (~7 MB RSS)
     db_pool_size: int = 5
+    db_ssl: bool = False  # TLS to the database (required by cloud databases such as TiDB Cloud)
 
     # ── Auth ────────────────────────────────────────────────────────────
     jwt_secret: str = "dev-only-change-me-to-a-long-random-string"
@@ -47,6 +48,12 @@ class Settings(BaseSettings):
     # "log":  mark them sent and write them to the log (development).
     reminder_sender: str = "none"
     enable_scheduler: bool = False
+    # Serverless hosting (Vercel): no long-running process, so jobs run from a daily cron call.
+    cron_secret: str | None = None  # protects /api/v1/cron/daily (Vercel sends "Authorization: Bearer <CRON_SECRET>")
+    auto_setup: bool = False  # on start-up: apply migrations, load plans if none, create the first owner
+    owner_email: str | None = None  # first owner login, created only while there are no staff logins
+    owner_password: str | None = None
+    owner_name: str = "Owner"
     floor_simulator: bool = False  # demo/training: synthetic punches through the real gate pipeline  # run daily jobs inside the API process (single worker only)
 
     @property

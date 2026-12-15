@@ -1,0 +1,7 @@
+.venv
+tests
+__pycache__
+*.db
+.env
+Dockerfile
+docker-compose.yml

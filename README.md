@@ -358,6 +358,10 @@ Then restart both terminals (API and `npm run dev`).
 
 ## 12. Going live (production)
 
+**Easiest: one command with Docker.** Follow [`deploy/README.md`](deploy/README.md). It runs MySQL, the API, the website and HTTPS together on one server.
+
+Or set it up by hand:
+
 1. Use MySQL (not SQLite) and take daily backups (`mysqldump aathlytx > backup.sql`).
 2. In `backend/.env`: `ENVIRONMENT=production`, a long random `JWT_SECRET`, `CORS_ORIGINS` set to your website address.
 3. Run the API as **one** process: `uv run uvicorn app.main:app --host 127.0.0.1 --port 8000` (keep it private; only the website talks to it).

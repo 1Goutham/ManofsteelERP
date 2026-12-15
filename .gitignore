@@ -6,3 +6,7 @@ out
 *.tsbuildinfo
 next-env.d.ts
 .DS_Store
+
+# Deployment secrets
+deploy/.env
+deploy/backups/

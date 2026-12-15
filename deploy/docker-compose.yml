@@ -1,0 +1,71 @@
+# Whole gym ERP on one server: database, API, website and HTTPS.
+#   cd deploy && cp .env.example .env   (fill it in)   && docker compose up -d --build
+services:
+  mysql:
+    image: mysql:8.4
+    restart: always
+    mem_limit: 512m
+    environment:
+      MYSQL_DATABASE: aathlytx
+      MYSQL_USER: aathlytx
+      MYSQL_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in deploy/.env}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?set DB_ROOT_PASSWORD in deploy/.env}
+      TZ: UTC
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+      - --default-time-zone=+00:00
+      - --max-allowed-packet=64M
+      - --performance-schema=OFF
+      - --innodb-buffer-pool-size=256M
+      - --max-connections=40
+      - --binlog-expire-logs-seconds=604800
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uaathlytx -p$$MYSQL_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  api:
+    build: ../backend
+    restart: always
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      ENVIRONMENT: production
+      DATABASE_URL: mysql+pymysql://aathlytx:${DB_PASSWORD}@mysql:3306/aathlytx?charset=utf8mb4
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in deploy/.env}
+      BIOMETRIC_WEBHOOK_SECRET: ${BIOMETRIC_WEBHOOK_SECRET:?set BIOMETRIC_WEBHOOK_SECRET in deploy/.env}
+      CORS_ORIGINS: '["https://${DOMAIN}"]'
+      ENABLE_SCHEDULER: "true"
+      GYM_NAME: ${GYM_NAME:-Man of Steel}
+      GYM_BRANCH: ${GYM_BRANCH:-Coimbatore}
+      TIME_ZONE: Asia/Kolkata
+    # No ports: only the website can reach the API.
+
+  web:
+    build: ..
+    restart: always
+    depends_on: [api]
+    environment:
+      AATHLYTX_API_URL: http://api:8000
+
+  caddy:
+    image: caddy:2
+    restart: always
+    depends_on: [web]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in deploy/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+
+volumes:
+  mysql-data:
+  caddy-data:
